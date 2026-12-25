@@ -62,7 +62,7 @@ func _build() -> void:
 	var tag := Sk.label(G.t("tagline"), 24, Sk.VIOLET)
 	tag.horizontal_alignment = align
 	col.add_child(tag)
-	title_l = Sk.label("SON İZ", 104, Sk.GOLD, true, 10)
+	title_l = Sk.label("SON İZ", 84 if rtl else 104, Sk.GOLD, true, 10)
 	title_l.horizontal_alignment = align
 	title_l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
 	title_l.add_theme_constant_override("shadow_offset_y", 6)
@@ -77,7 +77,7 @@ func _build() -> void:
 	line.custom_minimum_size = Vector2(0, 4)
 	col.add_child(line)
 	var sp := Control.new()
-	sp.custom_minimum_size = Vector2(0, 14)
+	sp.custom_minimum_size = Vector2(0, 2 if rtl else 14)
 	col.add_child(sp)
 	var items := [
 		FancyButton.make(G.t("play"), "play", func(): play.emit()),
