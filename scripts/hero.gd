@@ -57,4 +57,7 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= 22.0 * delta
 	move_and_slide()
+	var st0 := int(floor(avatar.t / PI))
 	avatar.animate(delta, clamp(spd / 3.4, 0.0, 1.0))
+	if spd > 1.0 and int(floor(avatar.t / PI)) != st0:
+		Sfx.play("step")

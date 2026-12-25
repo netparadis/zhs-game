@@ -1,7 +1,9 @@
 class_name Gfx
 extends Node3D
 # Grafik test sahnesi. mode: "3d" = İstanbul sokağı, "photo" = gerçek fotoğraf (HDRI) arka plan
-var mode := "3d"
+var ui: GameUI
+var playing := false
+var menu_cam: Camera3D
 var touch: TouchPad
 var hero: Hero
 var rng := RandomNumberGenerator.new()
@@ -37,17 +39,46 @@ func pbr(slot: String, scale := 0.5, tint := Color(1, 1, 1), fb_a := Color(0.5, 
 
 func _ready() -> void:
 	rng.seed = 11
-	if mode == "photo":
-		_build_photo()
-	else:
-		_build_3d()
+	_build_3d()
 	hero = Hero.new()
 	hero.touch = touch
 	add_child(hero)
-	hero.global_position = Vector3(0, 0.05, -4.0) if mode == "3d" else Vector3(0, 0.05, 0)
+	hero.global_position = Vector3(0, 0.05, -4.0)
+	menu_cam = Camera3D.new()
+	menu_cam.fov = 50
+	menu_cam.far = 600.0
+	add_child(menu_cam)
+
+# Menü arka planı: karakter portala bakar, kamera yavaşça süzülür
+func enter_menu() -> void:
+	playing = false
+	hero.control = false
+	hero.spd = 0.0
+	hero.global_position = Vector3(1.1, 0.05, -16.0)
+	hero.avatar.rotation.y = 0.12
+	menu_cam.current = true
+
+func enter_play() -> void:
+	playing = true
+	hero.global_position = Vector3(0, 0.05, -4.0)
+	hero.avatar.rotation.y = 0.0
+	hero.cam_yaw = 0.0
+	hero.cam_pitch = -0.12
+	hero.control = true
+	hero.cam.current = true
+	if ui:
+		ui.minimap.rects = [[Rect2(-HW, -78.0, HW * 2.0, 86.0), Color(0.45, 0.42, 0.5, 0.55)]]
+		ui.minimap.markers = [[Vector2(0, -76.5), Sk.VIOLET, "pin"]]
 
 func _process(delta: float) -> void:
 	t += delta
+	if not playing and menu_cam:
+		var a := t * 0.12
+		menu_cam.position = Vector3(-0.9 + sin(a) * 0.5, 1.55 + sin(a * 1.7) * 0.08, -12.6 + cos(a) * 0.4)
+		menu_cam.look_at(Vector3(2.3, 1.45, -30.0))
+	elif ui and hero:
+		ui.minimap.pos = Vector2(hero.global_position.x, hero.global_position.z)
+		ui.minimap.yaw = hero.avatar.rotation.y
 	if portal_light:
 		portal_light.light_energy = 3.2 + sin(t * 7.0) * 0.5 + sin(t * 13.0) * 0.3
 
@@ -243,12 +274,6 @@ func _build_3d() -> void:
 	# kaldırım taşları
 	for s in [-1.0, 1.0]:
 		U.solid(self, Vector3(0.9, 0.14, 100), Vector3(s * (HW - 0.45), 0.07, -40), M["stone"])
-	# su birikintileri
-	var wet := U.mat(Color(0.05, 0.05, 0.06), 0.03, Color(0, 0, 0), 0.0, 0.9)
-	for i in 7:
-		var pd := U.cyl(self, rng.randf_range(0.5, 1.2), 0.012, Vector3(rng.randf_range(-2.6, 2.6), 0.004, -6.0 - i * 9.5 + rng.randf_range(-2, 2)), wet)
-		pd.scale = Vector3(1.0, 1.0, rng.randf_range(0.5, 1.6))
-		pd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# evler
 	var slots := ["wall_a", "wall_b", "wall_c", "wall_d", "wall_e", "brick"]
 	var tints := [Color(1, 1, 1), Color(1, 0.96, 0.9), Color(0.92, 0.95, 1.0), Color(1.0, 0.92, 0.85)]
@@ -372,39 +397,3 @@ void fragment(){
 	sq.material = pmat
 	ps.mesh = sq
 	add_child(ps)
-
-func _build_photo() -> void:
-	# Gerçek 360° fotoğraf arka plan + 3B karakter
-	_env("street", Vector3(deg_to_rad(-50), deg_to_rad(30), 0), Color(1.0, 0.96, 0.9), 0.6, Color(0, 0, 0), 0.0, 0.95, 1.0, 0.95)
-	_base_mats()
-	var sh := Shader.new()
-	sh.code = """
-shader_type spatial;
-render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
-uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform bool has_tex = false;
-varying vec3 wp;
-void vertex(){ wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
-void fragment(){
-	vec3 c = has_tex ? texture(tex, wp.xz * 0.45).rgb : vec3(0.3);
-	ALBEDO = c * 0.6;
-	ROUGHNESS = 0.85;
-	ALPHA = smoothstep(7.0, 2.5, length(wp.xz));
-}
-"""
-	var sm := ShaderMaterial.new()
-	sm.shader = sh
-	if ResourceLoader.exists(TEX + "ground_diff.jpg"):
-		sm.set_shader_parameter("tex", load(TEX + "ground_diff.jpg"))
-		sm.set_shader_parameter("has_tex", true)
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(16, 16)
-	U.mi(self, pm, Vector3(0, 0, 0), sm)
-	var sb := StaticBody3D.new()
-	add_child(sb)
-	var cs := CollisionShape3D.new()
-	var bs := BoxShape3D.new()
-	bs.size = Vector3(200, 1, 200)
-	cs.shape = bs
-	cs.position.y = -0.5
-	sb.add_child(cs)

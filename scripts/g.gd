@@ -5,6 +5,8 @@ const SAVE := "user://save.cfg"
 var lang := "tr"
 var coins := 0
 var sens := 1.0
+var vol_music := 0.6
+var vol_sfx := 0.9
 var talked_kadir := false
 var portraits := {}
 
@@ -14,12 +16,16 @@ func _ready() -> void:
 		lang = str(cf.get_value("g", "lang", "tr"))
 		coins = int(cf.get_value("g", "coins", 0))
 		sens = float(cf.get_value("g", "sens", 1.0))
+		vol_music = float(cf.get_value("g", "vol_music", 0.6))
+		vol_sfx = float(cf.get_value("g", "vol_sfx", 0.9))
 
 func save() -> void:
 	var cf := ConfigFile.new()
 	cf.set_value("g", "lang", lang)
 	cf.set_value("g", "coins", coins)
 	cf.set_value("g", "sens", sens)
+	cf.set_value("g", "vol_music", vol_music)
+	cf.set_value("g", "vol_sfx", vol_sfx)
 	cf.save(SAVE)
 
 func t(key: String) -> String:

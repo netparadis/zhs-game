@@ -4,6 +4,7 @@ var ui: GameUI
 var touch: TouchPad
 var world: Node3D
 var panel: Control
+var menu: MainMenu
 var selftest := false
 
 func _ready() -> void:
@@ -17,106 +18,127 @@ func _ready() -> void:
 	add_child(ui)
 	ui.skip_pressed.connect(_start_level)
 	ui.pause_pressed.connect(_pause)
-	G.lang_changed.connect(func():
-		if panel and panel.has_meta("menu"):
-			_menu())
 	if OS.get_cmdline_user_args().has("--gfxshots"):
 		_gfxshots()
-	elif OS.get_cmdline_user_args().has("--shots"):
-		_shots()
 	elif selftest:
 		_selftest()
 	else:
-		_menu()
+		_menu(true)
 
 func _clear_panel() -> void:
 	if panel:
 		panel.queue_free()
 		panel = null
 
+func _street() -> Gfx:
+	if world is Gfx:
+		return world
+	if world:
+		world.queue_free()
+	var g := Gfx.new()
+	g.touch = touch
+	g.ui = ui
+	world = g
+	add_child(g)
+	return g
+
+func _menu(first := false) -> void:
+	get_tree().paused = false
+	_clear_panel()
+	ui.close_dialog()
+	ui.show_hud(false)
+	ui.skip_b.visible = false
+	touch.active = false
+	if first:
+		ui.fade_r.color.a = 1.0
+	_street().enter_menu()
+	if menu:
+		menu.queue_free()
+	menu = MainMenu.new()
+	ui.root.add_child(menu)
+	ui.root.move_child(menu, 0)
+	menu.play.connect(_play)
+	menu.settings.connect(_settings)
+	await ui.fade(0.0, 1.2 if first else 0.5)
+
+func _play() -> void:
+	Sfx.play("whoosh")
+	await ui.fade(1.0, 0.45)
+	if menu:
+		menu.queue_free()
+		menu = null
+	_street().enter_play()
+	ui.show_hud(true)
+	ui.show_stats(true)
+	ui.set_hp(100.0)
+	ui.objective("o_walk")
+	touch.reset()
+	touch.show_fight = false
+	touch.active = true
+	await ui.fade(0.0, 0.7)
+
+func _settings() -> void:
+	var sp := SettingsPanel.new()
+	ui.root.add_child(sp)
+
 func _mk_panel(bg: Color) -> VBoxContainer:
 	_clear_panel()
 	panel = Control.new()
-	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
-	ui.add_child(panel)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ui.root.add_child(panel)
 	var r := ColorRect.new()
 	r.color = bg
-	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	panel.add_child(r)
+	var card := PanelContainer.new()
+	var sb := Sk.glass(24, 30)
+	sb.bg_color = Color(0.05, 0.045, 0.09, 0.95)
+	sb.border_color = Sk.GOLD_D
+	sb.set_border_width_all(2)
+	card.add_theme_stylebox_override("panel", sb)
+	card.set_anchors_preset(Control.PRESET_CENTER)
+	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	card.grow_vertical = Control.GROW_DIRECTION_BOTH
+	panel.add_child(card)
 	var vb := VBoxContainer.new()
-	vb.set_anchors_preset(Control.PRESET_CENTER)
-	vb.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	vb.grow_vertical = Control.GROW_DIRECTION_BOTH
 	vb.add_theme_constant_override("separation", 16)
-	panel.add_child(vb)
+	card.add_child(vb)
+	Sfx.play("open")
 	return vb
 
-func _btn(vb: Container, text: String, fn: Callable) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.custom_minimum_size = Vector2(340, 64)
-	b.add_theme_font_size_override("font_size", 26)
-	b.pressed.connect(fn)
+func _btn(vb: Container, text: String, fn: Callable, ico := "") -> Button:
+	var b := FancyButton.make(text, ico, fn)
 	vb.add_child(b)
 	return b
 
 func _label(vb: Container, text: String, size: int, col := Color(1, 1, 1)) -> Label:
-	var l := Label.new()
-	l.text = text
+	var l := Sk.label(text, size, col, size >= 40)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", col)
 	vb.add_child(l)
 	return l
 
-func _menu() -> void:
-	get_tree().paused = false
-	if world:
-		world.queue_free()
-		world = null
-	ui.close_dialog()
-	ui.show_hud(false)
-	ui.skip_b.visible = false
-	ui.fade_r.color.a = 0.0
-	touch.active = false
-	var vb := _mk_panel(Color(0.03, 0.03, 0.06))
-	panel.set_meta("menu", true)
-	_label(vb, "SON İZ", 92, Color(0.95, 0.88, 0.75))
-	if G.lang == "fa":
-		_label(vb, G.t("title"), 30, Color(0.7, 0.65, 0.9))
-	_label(vb, " ", 10)
-	_btn(vb, G.t("gfx_a"), _start_gfx.bind("3d"))
-	_btn(vb, G.t("gfx_b"), _start_gfx.bind("photo"))
-	_btn(vb, G.t("lang"), G.toggle_lang)
-	_label(vb, G.t("sens"), 20, Color(0.8, 0.8, 0.8))
-	var s := HSlider.new()
-	s.min_value = 0.4
-	s.max_value = 2.0
-	s.step = 0.1
-	s.value = G.sens
-	s.custom_minimum_size = Vector2(340, 36)
-	s.value_changed.connect(func(v: float):
-		G.sens = v
-		G.save())
-	vb.add_child(s)
-	_label(vb, "● %d" % G.coins, 22, Color(1, 0.85, 0.3))
+func _pause() -> void:
+	if panel or menu or world == null:
+		return
+	get_tree().paused = true
+	var vb := _mk_panel(Color(0, 0, 0, 0.6))
+	_label(vb, G.t("paused"), 48, Sk.GOLD)
+	_btn(vb, G.t("resume"), func():
+		_clear_panel()
+		get_tree().paused = false, "play")
+	_btn(vb, G.t("settings"), _settings, "gear")
+	_btn(vb, G.t("menu"), func(): _menu(), "home")
 
-func _start_gfx(m: String) -> void:
-	_clear_panel()
-	if world:
-		world.queue_free()
-	var g := Gfx.new()
-	g.mode = m
-	g.touch = touch
-	world = g
-	add_child(g)
-	ui.show_hud(true)
-	ui.objective("")
-	ui.coin_l.visible = false
-	ui.hp_bar.visible = false
-	touch.reset()
-	touch.show_fight = false
-	touch.active = true
+func _level_done() -> void:
+	ui.show_hud(false)
+	var vb := _mk_panel(Color(0, 0, 0, 0.75))
+	_label(vb, G.t("done"), 54, Sk.GOLD)
+	_label(vb, "%s: %d" % [G.t("coins"), G.coins], 30, Sk.GOLD)
+	_label(vb, G.t("next"), 24, Sk.DIM)
+	_btn(vb, G.t("replay"), func():
+		_clear_panel()
+		_start_level(), "play")
+	_btn(vb, G.t("menu"), func(): _menu(), "home")
 
 func _start_game() -> void:
 	_clear_panel()
@@ -129,6 +151,9 @@ func _start_game() -> void:
 	intro.run()
 
 func _start_level() -> void:
+	if menu:
+		menu.queue_free()
+		menu = null
 	ui.skip_b.visible = false
 	ui.close_dialog()
 	if world:
@@ -150,31 +175,6 @@ func _start_level() -> void:
 		ui.title(G.t("lv1"), 1.6)
 		await ui.fade(0.0, 1.5)
 
-func _pause() -> void:
-	if panel or world == null:
-		return
-	get_tree().paused = true
-	var vb := _mk_panel(Color(0, 0, 0, 0.7))
-	_btn(vb, G.t("resume"), func():
-		_clear_panel()
-		get_tree().paused = false)
-	_btn(vb, G.t("lang"), func():
-		G.toggle_lang()
-		_clear_panel()
-		get_tree().paused = false)
-	_btn(vb, G.t("menu"), _menu)
-
-func _level_done() -> void:
-	ui.show_hud(false)
-	var vb := _mk_panel(Color(0, 0, 0, 0.75))
-	_label(vb, G.t("done"), 54, Color(0.95, 0.88, 0.75))
-	_label(vb, "● %d" % G.coins, 30, Color(1, 0.85, 0.3))
-	_label(vb, G.t("next"), 24, Color(0.75, 0.7, 0.95))
-	_btn(vb, G.t("replay"), func():
-		_clear_panel()
-		_start_level())
-	_btn(vb, G.t("menu"), _menu)
-
 # --- Otomatik test (CI): tüm akışı hızlıca çalıştırır ---
 func _frames(n: int) -> void:
 	for i in n:
@@ -182,12 +182,23 @@ func _frames(n: int) -> void:
 
 func _selftest() -> void:
 	print("SELFTEST start")
-	_menu()
+	await _menu()
 	await _frames(5)
 	G.toggle_lang()
 	await _frames(3)
 	G.toggle_lang()
+	_settings()
+	await _frames(5)
+	await _play()
+	touch.move = Vector2(0, -1)
+	await _frames(90)
+	touch.move = Vector2.ZERO
+	assert((world as Gfx).hero.global_position.z < -5.0, "hero did not walk")
+	_pause()
+	await _frames(3)
+	get_tree().paused = false
 	_clear_panel()
+	print("SELFTEST street ok")
 	var intro := Intro.new()
 	intro.ui = ui
 	intro.fast = true
@@ -244,104 +255,45 @@ func _selftest() -> void:
 	print("SELFTEST OK coins=%d" % G.coins)
 	get_tree().quit(0)
 
-# --- Geliştirici: ekran görüntüsü turu ---
-func _snap(n: String) -> void:
-	await _frames(4)
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png("/tmp/shots/%s.png" % n)
-
-func _shots() -> void:
-	_menu()
-	await _snap("01_menu")
-	_start_game()
-	await get_tree().create_timer(3.0).timeout
-	await _snap("02_intro_a")
-	ui.advanced.emit()
-	await get_tree().create_timer(0.3).timeout
-	ui.advanced.emit()
-	await get_tree().create_timer(0.3).timeout
-	ui.advanced.emit()
-	await get_tree().create_timer(2.6).timeout
-	await _snap("03_intro_portal")
-	await _start_level()
-	var lv: Level1 = world
-	for k in 8:
-		await get_tree().create_timer(0.4).timeout
-		var txt := "t%d hp=%s p=%s flags=%s " % [k, lv.player.hp, lv.player.global_position, lv.flags]
-		for e in get_tree().get_nodes_in_group("enemy"):
-			txt += str(e.global_position) + " tgt=" + str(e.target != null) + " "
-		print(txt)
-	await _snap("04_level_start")
-	lv.player.global_position = Vector3(-2.5, 0.1, -33)
-	lv.player.cam_yaw = 0.9
-	await get_tree().create_timer(0.5).timeout
-	lv._talk_kadir()
-	await get_tree().create_timer(0.5).timeout
-	await _snap("05_kadir")
-	G.lang = "fa"
-	ui.advanced.emit()
-	await get_tree().create_timer(0.5).timeout
-	await _snap("06_dialog_fa")
-	G.lang = "tr"
-	for i in 8:
-		ui.advanced.emit()
-		await get_tree().create_timer(0.2).timeout
-	lv.player.global_position = Vector3(1.0, 0.1, -128)
-	lv.player.cam_yaw = 0.0
-	await get_tree().create_timer(0.4).timeout
-	lv.player.mount(lv.bike)
-	touch.move = Vector2(0, -1)
-	await get_tree().create_timer(3.0).timeout
-	await _snap("07_bike")
-	touch.move = Vector2.ZERO
-	lv.player.global_position = Vector3(0, 0.1, -432)
-	await get_tree().create_timer(4.0).timeout
-	await _snap("08_yard")
-	var d := Duel.new()
-	d.hint = true
-	ui.add_child(d)
-	await get_tree().create_timer(2.2).timeout
-	await _snap("09_duel")
-	get_tree().quit(0)
 
 func _gsnap(n: String) -> void:
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.8, true).timeout
 	await RenderingServer.frame_post_draw
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://build/shots"))
 	get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://build/shots/%s.png" % n))
 	print("shot ", n)
 
 func _gfxshots() -> void:
-	_start_gfx("3d")
-	touch.active = false
-	var g: Gfx = world
+	await _menu(true)
 	await get_tree().create_timer(1.5).timeout
-	await _gsnap("3d_1_start")
-	g.hero.global_position = Vector3(-0.6, 0.05, -12.0)
+	await _gsnap("1_menu")
+	G.lang = "fa"
+	G.lang_changed.emit()
+	await _gsnap("2_menu_fa")
+	G.lang = "tr"
+	G.lang_changed.emit()
+	_settings()
+	await _gsnap("3_settings")
+	for c in ui.root.get_children():
+		if c is SettingsPanel:
+			c.queue_free()
+	await _play()
+	var g: Gfx = world
+	await _gsnap("4_play_start")
+	g.hero.global_position = Vector3(-0.6, 0.05, -24.0)
 	g.hero.cam_yaw = -0.5
 	g.hero.cam_pitch = -0.05
-	await _gsnap("3d_2_street")
-	g.hero.global_position = Vector3(0.8, 0.05, -30.0)
+	touch.interact_label = "Konuş"
+	ui.mono("m_start")
+	await _gsnap("5_play_street")
+	g.hero.global_position = Vector3(0.8, 0.05, -40.0)
 	g.hero.cam_yaw = 2.6
-	g.hero.cam_pitch = -0.1
 	g.hero.avatar.rotation.y = 0.5
-	await _gsnap("3d_3_face")
+	await _gsnap("6_play_face")
 	g.hero.global_position = Vector3(0.0, 0.05, -66.0)
 	g.hero.cam_yaw = 0.0
-	g.hero.cam_pitch = -0.02
 	g.hero.avatar.rotation.y = 0.0
-	await _gsnap("3d_4_portal")
-	g.hero.global_position = Vector3(1.5, 0.05, -45.0)
-	g.hero.cam_yaw = 0.35
-	g.hero.cam_pitch = 0.22
-	await _gsnap("3d_5_up")
-	_start_gfx("photo")
-	touch.active = false
-	g = world
-	await get_tree().create_timer(1.0).timeout
-	for i in 4:
-		g.hero.cam_yaw = i * PI / 2.0 + 0.4
-		g.hero.cam_pitch = -0.08
-		g.hero.avatar.rotation.y = i * PI / 2.0 + 0.9
-		await _gsnap("photo_%d" % (i + 1))
+	await _gsnap("7_play_portal")
+	_pause()
+	await _gsnap("8_pause")
 	get_tree().quit(0)

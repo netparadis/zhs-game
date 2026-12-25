@@ -18,11 +18,11 @@ func _ready() -> void:
 func _btns() -> Dictionary:
 	var s := size
 	var d := {
-		"attack": [Vector2(s.x - 130, s.y - 130), 62.0],
-		"jump": [Vector2(s.x - 280, s.y - 90), 46.0],
+		"attack": [Vector2(s.x - 140, s.y - 140), 70.0],
+		"jump": [Vector2(s.x - 305, s.y - 100), 52.0],
 	}
 	if interact_label != "":
-		d["interact"] = [Vector2(s.x - 130, s.y - 290), 50.0]
+		d["interact"] = [Vector2(s.x - 140, s.y - 315), 54.0]
 	return d
 
 func consume(n: String) -> bool:
@@ -97,33 +97,44 @@ func _input(e: InputEvent) -> void:
 func _draw() -> void:
 	if not active:
 		return
-	var f := get_theme_default_font()
-	var base := Vector2(170, size.y - 170)
+	var base := Vector2(180, size.y - 180)
 	if _joy_id != -1:
 		base = _joy_origin
-	draw_circle(base, 80, Color(1, 1, 1, 0.08))
-	draw_arc(base, 80, 0, TAU, 40, Color(1, 1, 1, 0.35), 2.0)
-	draw_circle(base + move * 80.0, 34, Color(1, 1, 1, 0.35))
+	draw_circle(base, 92, Color(0.04, 0.035, 0.08, 0.35))
+	draw_arc(base, 92, 0, TAU, 48, Color(Sk.GOLD.r, Sk.GOLD.g, Sk.GOLD.b, 0.55), 3.0, true)
+	for i in 4:
+		var a := i * PI / 2.0
+		var d := Vector2(cos(a), sin(a))
+		draw_colored_polygon(PackedVector2Array([base + d * 82.0, base + d * 68.0 + d.orthogonal() * 9.0, base + d * 68.0 - d.orthogonal() * 9.0]), Color(1, 1, 1, 0.35))
+	var kp := base + move * 80.0
+	draw_circle(kp, 40, Color(Sk.GOLD.r, Sk.GOLD.g, Sk.GOLD.b, 0.28))
+	draw_circle(kp, 30, Color(1, 1, 1, 0.55))
+	var f := Sk.bold()
 	var b := _btns()
 	for n in b:
 		if not show_fight and n != "interact":
 			continue
 		var c: Vector2 = b[n][0]
 		var r: float = b[n][1]
-		var col := Color(1, 1, 1, 0.14)
-		var label := ""
+		var col := Color(0.04, 0.035, 0.08, 0.5)
+		var ring := Color(1, 1, 1, 0.55)
+		var ic := "jump"
+		var icol := Sk.CREAM
 		if n == "attack":
-			col = Color(0.9, 0.25, 0.2, 0.35)
-			label = G.t("b_attack")
-		elif n == "jump":
-			label = G.t("b_jump")
-		else:
-			col = Color(0.95, 0.75, 0.2, 0.45)
-			label = interact_label
+			col = Color(0.55, 0.1, 0.1, 0.6)
+			ring = Color(1.0, 0.45, 0.4, 0.9)
+			ic = "fist"
+		elif n == "interact":
+			col = Color(0.5, 0.36, 0.08, 0.7)
+			ring = Sk.GOLD
+			ic = "hand"
 		draw_circle(c, r, col)
-		draw_arc(c, r, 0, TAU, 32, Color(1, 1, 1, 0.5), 2.0)
-		var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, 18).x
-		draw_string(f, c + Vector2(-w / 2.0, 6), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 1, 1, 0.95))
+		draw_arc(c, r, 0, TAU, 40, ring, 3.0, true)
+		Sk.icon(self, ic, c, r * 0.5, icol)
+		if n == "interact" and interact_label != "":
+			var w := f.get_string_size(interact_label, HORIZONTAL_ALIGNMENT_CENTER, -1, 22).x
+			draw_string_outline(f, c + Vector2(-w / 2.0, -r - 12), interact_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 6, Color(0, 0, 0, 0.8))
+			draw_string(f, c + Vector2(-w / 2.0, -r - 12), interact_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Sk.GOLD)
 
 func _process(_d: float) -> void:
 	if active:

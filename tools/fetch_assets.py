@@ -20,7 +20,7 @@ TEX = {
     "metal": ["corrugated_iron"],
     "wood": ["@wood:plank", "@wood:wood"],
 }
-HDRI = {"sky": ("belfast_sunset_puresky", "2k"), "street": ("braustuble_alley", "4k")}
+HDRI = {"sky": ("belfast_sunset_puresky", "2k")}
 MODELS = ["Barrel_01", "Lantern_01", "WoodenTable_01", "WoodenChair_01", "CoffeeCart_01", "CheeseBox_01"]
 
 
