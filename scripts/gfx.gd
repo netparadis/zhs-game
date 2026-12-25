@@ -375,7 +375,7 @@ void fragment(){
 
 func _build_photo() -> void:
 	# Gerçek 360° fotoğraf arka plan + 3B karakter
-	_env("street", Vector3(deg_to_rad(-50), deg_to_rad(30), 0), Color(1.0, 0.96, 0.9), 0.45, Color(0, 0, 0), 0.0, 0.6, 1.0, 0.8)
+	_env("street", Vector3(deg_to_rad(-50), deg_to_rad(30), 0), Color(1.0, 0.96, 0.9), 0.6, Color(0, 0, 0), 0.0, 0.95, 1.0, 0.95)
 	_base_mats()
 	var sh := Shader.new()
 	sh.code = """
@@ -387,7 +387,7 @@ varying vec3 wp;
 void vertex(){ wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment(){
 	vec3 c = has_tex ? texture(tex, wp.xz * 0.45).rgb : vec3(0.3);
-	ALBEDO = c * 0.42;
+	ALBEDO = c * 0.6;
 	ROUGHNESS = 0.85;
 	ALPHA = smoothstep(7.0, 2.5, length(wp.xz));
 }
