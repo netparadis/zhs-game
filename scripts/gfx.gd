@@ -52,7 +52,7 @@ func _process(delta: float) -> void:
 		portal_light.light_energy = 3.2 + sin(t * 7.0) * 0.5 + sin(t * 13.0) * 0.3
 
 # ---------- ortam ----------
-func _env(hdri: String, sun_rot: Vector3, sun_col: Color, sun_e: float, fog: Color, fog_d: float, sky_e := 1.0) -> void:
+func _env(hdri: String, sun_rot: Vector3, sun_col: Color, sun_e: float, fog: Color, fog_d: float, sky_e := 1.0, amb := 0.85, expo := 0.85) -> void:
 	var env := Environment.new()
 	var sky := Sky.new()
 	var path := "res://assets/ph/hdri/%s.hdr" % hdri
@@ -72,10 +72,11 @@ func _env(hdri: String, sun_rot: Vector3, sun_col: Color, sun_e: float, fog: Col
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_sky_contribution = 1.0
-	env.ambient_light_energy = 1.35
+	env.ambient_light_energy = amb
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_white = 6.0
+	env.tonemap_exposure = expo
 	env.glow_enabled = true
 	env.glow_intensity = 0.5
 	env.glow_bloom = 0.05
@@ -227,7 +228,7 @@ func _wire(a: Vector3, b: Vector3, m: Material, r := 0.012) -> void:
 
 func _base_mats() -> void:
 	M["glass"] = U.mat(Color(0.05, 0.07, 0.09), 0.08, Color(0, 0, 0), 0.0, 0.6)
-	M["glass_lit"] = U.mat(Color(0.55, 0.4, 0.22), 0.15, Color(1.0, 0.7, 0.36), 0.75)
+	M["glass_lit"] = U.mat(Color(0.4, 0.28, 0.15), 0.12, Color(1.0, 0.66, 0.32), 0.5, 0.3)
 	M["sill"] = pbr("stone", 0.8, Color(0.92, 0.9, 0.86), Color(0.7, 0.68, 0.62), Color(0.55, 0.53, 0.5))
 	M["stone"] = pbr("stone", 0.5, Color(0.8, 0.78, 0.75), Color(0.5, 0.48, 0.45), Color(0.38, 0.36, 0.34))
 	M["roof"] = pbr("roof", 0.6, Color(1, 1, 1), Color(0.6, 0.3, 0.2), Color(0.45, 0.22, 0.15))
@@ -235,9 +236,9 @@ func _base_mats() -> void:
 	M["brass"] = U.mat(Color(0.8, 0.6, 0.25), 0.3, Color(0, 0, 0), 0.0, 1.0)
 
 func _build_3d() -> void:
-	_env("sky", Vector3(deg_to_rad(-36), deg_to_rad(196), 0), Color(1.0, 0.72, 0.5), 2.4, Color(0.75, 0.55, 0.45), 0.006)
+	_env("sky", Vector3(deg_to_rad(-36), deg_to_rad(196), 0), Color(1.0, 0.7, 0.48), 1.5, Color(0.72, 0.5, 0.42), 0.007, 0.75, 0.8, 0.8)
 	_base_mats()
-	var ground := pbr("ground", 0.45, Color(0.9, 0.88, 0.85), Color(0.36, 0.34, 0.32), Color(0.2, 0.19, 0.18))
+	var ground := pbr("ground", 0.45, Color(0.6, 0.57, 0.55), Color(0.36, 0.34, 0.32), Color(0.2, 0.19, 0.18))
 	U.solid(self, Vector3(40, 1, 140), Vector3(0, -0.5, -40), ground)
 	# kaldırım taşları
 	for s in [-1.0, 1.0]:
@@ -374,7 +375,7 @@ void fragment(){
 
 func _build_photo() -> void:
 	# Gerçek 360° fotoğraf arka plan + 3B karakter
-	_env("street", Vector3(deg_to_rad(-50), deg_to_rad(30), 0), Color(1.0, 0.96, 0.9), 0.9, Color(0, 0, 0), 0.0, 1.0)
+	_env("street", Vector3(deg_to_rad(-50), deg_to_rad(30), 0), Color(1.0, 0.96, 0.9), 0.45, Color(0, 0, 0), 0.0, 0.6, 1.0, 0.8)
 	_base_mats()
 	var sh := Shader.new()
 	sh.code = """
@@ -386,7 +387,7 @@ varying vec3 wp;
 void vertex(){ wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment(){
 	vec3 c = has_tex ? texture(tex, wp.xz * 0.45).rgb : vec3(0.3);
-	ALBEDO = c * 0.85;
+	ALBEDO = c * 0.42;
 	ROUGHNESS = 0.85;
 	ALPHA = smoothstep(7.0, 2.5, length(wp.xz));
 }
