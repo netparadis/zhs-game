@@ -161,9 +161,18 @@ static func portal(parent: Node, p: Vector3, r := 2.2, with_ring := true, shadow
 	sh.code = PORTAL_SHADER
 	var sm := ShaderMaterial.new()
 	sm.shader = sh
-	var q := QuadMesh.new()
-	q.size = Vector2(r * 2.0, r * 2.0)
-	var m := mi(root, q, Vector3.ZERO, sm)
+	# daire biçimli yüzey (kare köşe kalmasın)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var seg := 48
+	for i in seg:
+		var a0 := i * TAU / seg
+		var a1 := (i + 1) * TAU / seg
+		for v in [Vector2.ZERO, Vector2(cos(a1), sin(a1)), Vector2(cos(a0), sin(a0))]:
+			st.set_uv(Vector2(v.x, -v.y) * 0.5 + Vector2(0.5, 0.5))
+			st.set_normal(Vector3(0, 0, 1))
+			st.add_vertex(Vector3(v.x * r, v.y * r, 0))
+	var m := mi(root, st.commit(), Vector3.ZERO, sm)
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	cyl(root, r * 0.95, 0.02, Vector3(0, 0, -0.06), mat(Color(0.01, 0.0, 0.03), 1.0)).rotation.x = PI / 2.0
 	if with_ring:

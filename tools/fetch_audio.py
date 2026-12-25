@@ -53,7 +53,7 @@ MAP = {
     "gate": [("door", r"open"), ("rpg", r"doorOpen|creak")],
     "lever": [("rpg", r"metalLatch|metalPot|metalClick"), ("ui", r"switch3")],
     "portal": [("warp", r".")],
-    "shot": [("guns", r"pistol"), ("guns", r".")],
+    "shot": [("guns", r"pistol|rifle"), ("guns", r".")],
     "ok": [("coin", r"power|level|rise"), ("ui", r"switch(2|3|4)\.")],
     "fail": [("ui", r"switch3[3-5]"), ("coin", r"alarm|hit")],
     "whoosh": [("swish", r".")],
@@ -109,6 +109,17 @@ def main():
                     print("! zip", name, e)
             elif name.lower().endswith(AUDIO + CONVERT):
                 store(d, key, name, data, got)
+            elif shutil.which("7z"):
+                tmp = os.path.join(d, "_x")
+                os.makedirs(tmp, exist_ok=True)
+                arc = os.path.join(tmp, name)
+                open(arc, "wb").write(data)
+                subprocess.run(["7z", "x", "-y", "-o" + tmp, arc], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                for root, _dirs, fns in os.walk(tmp):
+                    for fn in sorted(fns):
+                        if fn.lower().endswith(AUDIO + CONVERT):
+                            store(d, key, re.sub(r"[^A-Za-z0-9_.-]", "_", fn), open(os.path.join(root, fn), "rb").read(), got)
+                shutil.rmtree(tmp, ignore_errors=True)
             else:
                 print("  (skipped archive type)", name)
         files[key] = sorted(got)
