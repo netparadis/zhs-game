@@ -18,7 +18,7 @@ TEX = {
     "stone": ["plaster_stone_wall_01", "castle_brick_07"],
     "roof": ["clay_roof_tiles_02", "clay_roof_tiles", "roof_tiles_14"],
     "metal": ["corrugated_iron"],
-    "wood": ["@wood:plank", "@wood:wood"],
+    "wood": ["weathered_brown_planks", "brown_planks_03", "wood_planks", "old_planks_02", "weathered_planks", "@wood:brown", "@wood:plank"],
 }
 HDRI = {"sky": ("belfast_sunset_puresky", "2k")}
 MODELS = ["Barrel_01", "Lantern_01", "WoodenTable_01", "WoodenChair_01", "CoffeeCart_01", "CheeseBox_01"]

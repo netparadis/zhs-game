@@ -1,12 +1,27 @@
 #!/usr/bin/env python3
 """Downloads free music and sound effects (CC0 / CC-BY) from OpenGameArt.org into assets/audio/
 and writes manifest.json (logical sound name -> files) plus CREDITS.txt. Never fails the build."""
-import io, json, os, re, sys, urllib.request, zipfile
+import io, json, os, re, shutil, subprocess, sys, urllib.request, zipfile
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "audio")
 UA = {"User-Agent": "Mozilla/5.0 (zhs-game build; github.com/netparadis/zhs-game)"}
 OGA = "https://opengameart.org"
 AUDIO = (".ogg", ".mp3", ".wav")
+CONVERT = (".flac", ".aif", ".aiff", ".m4a")
+
+
+def store(d, key, fn, data, got):
+    """Saves an audio file; converts formats Godot cannot import to .ogg with ffmpeg."""
+    path = os.path.join(d, fn)
+    open(path, "wb").write(data)
+    if fn.lower().endswith(CONVERT):
+        out = os.path.splitext(path)[0] + ".ogg"
+        ok = shutil.which("ffmpeg") and subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", path, "-c:a", "libvorbis", "-q:a", "4", out]).returncode == 0
+        os.remove(path)
+        if not ok:
+            return
+        fn = os.path.basename(out)
+    got.append(f"{key}/{fn}")
 
 SOURCES = [
     # key, page, pick-regex (None = everything), credit
@@ -32,15 +47,15 @@ MAP = {
     "hover": [("ui", r"rollover\d"), ("ui", r"mouserelease")],
     "open": [("rpg", r"bookOpen"), ("ui", r"switch1\b|switch1\.")],
     "close": [("rpg", r"bookClose"), ("ui", r"switch2\b|switch2\.")],
-    "hit": [("hits", r".")],
+    "hit": [("hits", r"."), ("rpg", r"dropLeather|chop|handleSmallLeather")],
     "swing": [("swish", r"."), ("rpg", r"cloth\d")],
-    "hurt": [("pain", r"pain|hurt|grunt|."), ("hits", r".")],
+    "hurt": [("pain", r"."), ("rpg", r"clothBelt")],
     "gate": [("door", r"open"), ("rpg", r"doorOpen|creak")],
     "lever": [("rpg", r"metalLatch|metalPot|metalClick"), ("ui", r"switch3")],
     "portal": [("warp", r".")],
     "shot": [("guns", r"pistol"), ("guns", r".")],
-    "ok": [("coin", r"power|level|rise"), ("ui", r"switch1[0-9]")],
-    "fail": [("ui", r"error|switch3[0-9]"), ("coin", r"alarm|hit")],
+    "ok": [("coin", r"power|level|rise"), ("ui", r"switch(2|3|4)\.")],
+    "fail": [("ui", r"switch3[3-5]"), ("coin", r"alarm|hit")],
     "whoosh": [("swish", r".")],
 }
 
@@ -66,7 +81,10 @@ def main():
             print("! no free licence found on", page, "- skipped")
             continue
         links = sorted(set(re.findall(r'href="(https?://opengameart\.org/sites/default/files/[^"]+)"', html)))
-        links = [l for l in links if l.lower().split("?")[0].endswith(AUDIO + (".zip",))]
+        alln = len(links)
+        links = [l for l in links if l.lower().split("?")[0].endswith(AUDIO + CONVERT + (".zip", ".7z", ".rar"))]
+        if not links:
+            print("  (no audio links;", alln, "file links on page)")
         if pick:
             links = [l for l in links if re.search(pick, l, re.I)][:1]
         got = []
@@ -85,15 +103,14 @@ def main():
                 try:
                     z = zipfile.ZipFile(io.BytesIO(data))
                     for n in z.namelist():
-                        if n.lower().endswith(AUDIO) and "__MACOSX" not in n:
-                            fn = re.sub(r"[^A-Za-z0-9_.-]", "_", os.path.basename(n))
-                            open(os.path.join(d, fn), "wb").write(z.read(n))
-                            got.append(f"{key}/{fn}")
+                        if n.lower().endswith(AUDIO + CONVERT) and "__MACOSX" not in n:
+                            store(d, key, re.sub(r"[^A-Za-z0-9_.-]", "_", os.path.basename(n)), z.read(n), got)
                 except Exception as e:
                     print("! zip", name, e)
+            elif name.lower().endswith(AUDIO + CONVERT):
+                store(d, key, name, data, got)
             else:
-                open(os.path.join(d, name), "wb").write(data)
-                got.append(f"{key}/{name}")
+                print("  (skipped archive type)", name)
         files[key] = sorted(got)
         if got:
             credits.append(f"{credit} ({lic}) - {OGA}{page}")

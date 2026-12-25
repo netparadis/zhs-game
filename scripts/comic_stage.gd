@@ -174,7 +174,7 @@ func shot(id: int) -> void:
 			_baby_with(zehra)
 			_put(zeki, Vector3(3.6, 0.35, 1.9), Vector3(-0.6, 0, -0.4), "fallen")
 			zeki.rotation.x = -0.9
-			_cam(Vector3(1.0, 1.0, 4.2), Vector3(1.2, 1.1, 0.0), 58.0)
+			_cam(Vector3(0.4, 1.1, 3.6), Vector3(1.6, 1.0, 0.4), 62.0)
 		7:  # Adar'ı alıp portala yürür
 			lamp.light_energy = 1.0
 			portal.visible = true

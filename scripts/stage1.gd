@@ -42,8 +42,8 @@ func _ready() -> void:
 	var ground := pbr("ground", 0.45, Color(0.6, 0.57, 0.55), Color(0.36, 0.34, 0.32), Color(0.2, 0.19, 0.18))
 	U.solid(self, Vector3(320, 1, 520), Vector3(40, -0.5, -200), ground)
 	coin_mesh = CylinderMesh.new()
-	coin_mesh.top_radius = 0.26
-	coin_mesh.bottom_radius = 0.26
+	coin_mesh.top_radius = 0.2
+	coin_mesh.bottom_radius = 0.2
 	coin_mesh.height = 0.05
 	coin_mesh.radial_segments = 14
 	coin_mat = U.mat(Color(1.0, 0.8, 0.2), 0.25, Color(1.0, 0.7, 0.1), 1.0, 0.9)
