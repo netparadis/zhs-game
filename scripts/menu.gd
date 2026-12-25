@@ -93,7 +93,7 @@ func _build() -> void:
 	col.add_child(foot)
 	foot.add_child(GameUI.Ico.new("coin", 30))
 	foot.add_child(Sk.label(str(G.coins), 26, Sk.GOLD))
-	foot.add_child(Sk.label("   v0.2", 20, Sk.DIM))
+	foot.add_child(Sk.label("   v0.3", 20, Sk.DIM))
 	# giriş animasyonu
 	var k := 0
 	for c in col.get_children():

@@ -220,6 +220,12 @@ func objective(key: String) -> void:
 		obj_p.modulate.a = 0.0
 		create_tween().tween_property(obj_p, "modulate:a", 1.0, 0.5)
 
+func objective_text(txt: String) -> void:
+	obj_key = ""
+	obj_l.text = txt
+	obj_p.visible = true
+	obj_p.reset_size()
+
 func caption(key: String) -> void:
 	cap_l.text = G.t(key) if key != "" else ""
 

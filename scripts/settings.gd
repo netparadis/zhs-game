@@ -71,6 +71,10 @@ func _build() -> void:
 		Sfx.play("close")
 		closed.emit()
 		queue_free(), 300.0))
+	if Sfx.credits != "":
+		var cr := Sk.label(G.t("credits") + "\n" + Sfx.credits.strip_edges(), 13, Sk.DIM)
+		cr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vb.add_child(cr)
 	card.modulate.a = 0.0
 	card.scale = Vector2(0.92, 0.92)
 	await get_tree().process_frame

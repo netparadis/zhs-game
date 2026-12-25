@@ -24,7 +24,7 @@ func _w2m(p: Vector2) -> Vector2:
 func _draw() -> void:
 	var c := size / 2.0
 	var r := size.x / 2.0
-	draw_style_box(Sk.box(Color(0.04, 0.035, 0.08, 0.8), 18), Rect2(Vector2.ZERO, size))
+	draw_style_box(Sk.box(Color(0.42, 0.39, 0.46, 0.88), 18), Rect2(Vector2.ZERO, size))
 	for e in rects:
 		var rc: Rect2 = e[0]
 		var a := _w2m(rc.position)

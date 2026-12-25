@@ -125,3 +125,84 @@ static func lamp(parent: Node, pos: Vector3, col := Color(1.0, 0.78, 0.5), with_
 		l.omni_range = 13.0
 		l.shadow_enabled = false
 		parent.add_child(l)
+
+const PORTAL_SHADER := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, blend_add, depth_draw_never, fog_disabled;
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p){ vec2 i = floor(p); vec2 f = fract(p); f = f*f*(3.0-2.0*f);
+	return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
+void fragment(){
+	vec2 p = UV * 2.0 - 1.0;
+	float r = length(p);
+	float a = atan(p.y, p.x);
+	float sw = a + (1.0 - r) * 4.5 - TIME * 1.3;
+	float n = noise(vec2(sw * 2.2, r * 5.0 - TIME * 0.9)) * 0.6 + noise(vec2(sw * 5.0, r * 11.0 + TIME * 1.6)) * 0.4;
+	float arms = pow(n, 1.6);
+	float edge = smoothstep(1.0, 0.86, r);
+	float ring = smoothstep(0.62, 0.9, r) * edge;
+	float core = smoothstep(0.95, 0.0, r);
+	vec3 deep = vec3(0.10, 0.03, 0.35);
+	vec3 mid = vec3(0.45, 0.25, 1.0);
+	vec3 hot = vec3(0.9, 0.85, 1.0);
+	vec3 col = mix(deep, mid, arms) * (0.5 + core) + hot * ring * (0.7 + arms * 1.6) + hot * pow(core, 6.0) * 0.8;
+	ALBEDO = col * 1.8;
+	ALPHA = edge * clamp(0.55 + arms * 0.6 + ring, 0.0, 1.0);
+}
+"""
+
+# Portal: r yarıçap; yüzü +Z'ye bakar. Işığı döndürür.
+static func portal(parent: Node, p: Vector3, r := 2.2, with_ring := true, shadows := false) -> OmniLight3D:
+	var root := Node3D.new()
+	root.position = p
+	root.name = "Portal"
+	parent.add_child(root)
+	var sh := Shader.new()
+	sh.code = PORTAL_SHADER
+	var sm := ShaderMaterial.new()
+	sm.shader = sh
+	var q := QuadMesh.new()
+	q.size = Vector2(r * 2.0, r * 2.0)
+	var m := mi(root, q, Vector3.ZERO, sm)
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cyl(root, r * 0.95, 0.02, Vector3(0, 0, -0.06), mat(Color(0.01, 0.0, 0.03), 1.0)).rotation.x = PI / 2.0
+	if with_ring:
+		var tm := TorusMesh.new()
+		tm.inner_radius = r * 0.93
+		tm.outer_radius = r * 1.05
+		tm.rings = 48
+		tm.ring_segments = 12
+		mi(root, tm, Vector3(0, 0, -0.02), mat(Color(0.16, 0.15, 0.18), 0.35, Color(0.3, 0.2, 0.8), 0.25, 0.9)).rotation.x = PI / 2.0
+	var l := OmniLight3D.new()
+	l.position = Vector3(0, 0, 1.4)
+	l.light_color = Color(0.6, 0.42, 1.0)
+	l.light_energy = 3.2
+	l.omni_range = r * 9.0
+	l.shadow_enabled = shadows
+	root.add_child(l)
+	var ps := CPUParticles3D.new()
+	ps.position = Vector3(0, 0, 0.1)
+	ps.amount = 50
+	ps.lifetime = 2.2
+	ps.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	ps.emission_ring_axis = Vector3(0, 0, 1)
+	ps.emission_ring_radius = r * 0.92
+	ps.emission_ring_inner_radius = r * 0.78
+	ps.emission_ring_height = 0.1
+	ps.direction = Vector3(0, 0, 1)
+	ps.spread = 35.0
+	ps.gravity = Vector3(0, 0.25, 0)
+	ps.initial_velocity_min = 0.3
+	ps.initial_velocity_max = 1.2
+	var sq := QuadMesh.new()
+	sq.size = Vector2(0.05, 0.05)
+	var pmat := StandardMaterial3D.new()
+	pmat.disable_fog = true
+	pmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	pmat.albedo_color = Color(0.8, 0.7, 1.0)
+	pmat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	pmat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	sq.material = pmat
+	ps.mesh = sq
+	root.add_child(ps)
+	return l

@@ -56,7 +56,9 @@ jobs:
           cat ~/.config/godot/editor_settings-4.3.tres
 
       - name: Fetch free CC0 assets (Poly Haven)
-        run: python3 tools/fetch_assets.py
+        run: |
+          python3 tools/fetch_assets.py
+          python3 tools/fetch_audio.py
 
       - name: Import
         run: |
